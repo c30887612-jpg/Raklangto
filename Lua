@@ -1,0 +1,69 @@
+local Players, RunService = game:GetService("Players"), game:GetService("RunService")
+local lp = Players.LocalPlayer
+local gui = lp:WaitForChild("PlayerGui")
+if gui:FindFirstChild("LT888") then gui.LT888:Destroy() end
+
+local sg = Instance.new("ScreenGui", gui)
+sg.Name, sg.ResetOnSpawn = "LT888", false
+
+local f = Instance.new("Frame", sg)
+f.Size, f.Position = UDim2.new(0, 260, 0, 145), UDim2.new(0.5, -130, 0.5, -72)
+f.BackgroundColor3, f.Active, f.Draggable, f.ClipsDescendants = Color3.fromRGB(15,15,15), true, true, true
+Instance.new("UICorner", f).CornerRadius = UDim.new(0, 8)
+local st = Instance.new("UIStroke", f)
+st.Color, st.Thickness = Color3.fromRGB(240,240,240), 2
+
+local bgCode = Instance.new("TextLabel", f)
+bgCode.Size, bgCode.Position, bgCode.BackgroundTransparency = UDim2.new(1, -12, 1, -12), UDim2.new(0, 6, 0, 6), 1
+bgCode.Text = "aim=true\nfor _,p in pairs(Players:GetPlayers()) do\n  lock(p.Character.Head)\nend\nCFrame.lookAt(cam.Pos, head)"
+bgCode.TextColor3, bgCode.TextTransparency, bgCode.TextSize, bgCode.Font = Color3.new(1,1,1), 0.85, 10, Enum.Font.Code
+bgCode.TextXAlignment, bgCode.ZIndex = Enum.TextXAlignment.Left, 1
+
+local title = Instance.new("TextLabel", f)
+title.Size, title.Position, title.BackgroundTransparency = UDim2.new(1, 0, 0, 32), UDim2.new(0, 0, 0, 6), 1
+title.Text, title.TextColor3, title.TextSize, title.Font, title.ZIndex = "กูรักลุงตู่888", Color3.new(1,1,1), 16, Enum.Font.GothamBlack, 2
+
+local btn = Instance.new("TextButton", f)
+btn.Size, btn.Position = UDim2.new(1, -24, 0, 38), UDim2.new(0, 12, 0, 46)
+btn.BackgroundColor3, btn.TextColor3, btn.Text, btn.TextSize, btn.Font, btn.ZIndex = Color3.fromRGB(235,235,235), Color3.fromRGB(15,15,15), "ล็อกหัว: ปิด", 14, Enum.Font.GothamBold, 2
+Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+
+local teamBtn = Instance.new("TextButton", f)
+teamBtn.Size, teamBtn.Position = UDim2.new(1, -24, 0, 32), UDim2.new(0, 12, 0, 92)
+teamBtn.BackgroundColor3, teamBtn.TextColor3, teamBtn.Text, teamBtn.TextSize, teamBtn.Font, teamBtn.ZIndex = Color3.fromRGB(35,35,35), Color3.new(1,1,1), "เช็กทีม: เปิด", 12, Enum.Font.GothamBold, 2
+Instance.new("UICorner", teamBtn).CornerRadius = UDim.new(0, 6)
+
+local aimOn, checkTeam, fov = false, true, 180
+btn.MouseButton1Click:Connect(function()
+	aimOn = not aimOn
+	btn.Text = aimOn and "ล็อกหัว: เปิด" or "ล็อกหัว: ปิด"
+end)
+teamBtn.MouseButton1Click:Connect(function()
+	checkTeam = not checkTeam
+	teamBtn.Text = checkTeam and "เช็กทีม: เปิด" or "เช็กทีม: ปิด"
+end)
+
+local function getHead()
+	local cam = workspace.CurrentCamera
+	if not cam then return end
+	local mid, best, dMin = Vector2.new(cam.ViewportSize.X/2, cam.ViewportSize.Y/2), nil, fov
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= lp and not (checkTeam and lp.Team and p.Team == lp.Team) then
+			local c = p.Character
+			local h, hum = c and c:FindFirstChild("Head"), c and c:FindFirstChildOfClass("Humanoid")
+			if h and hum and hum.Health > 0 then
+				local sp, vis = cam:WorldToViewportPoint(h.Position)
+				if vis and sp.Z > 0 then
+					local d = (Vector2.new(sp.X, sp.Y) - mid).Magnitude
+					if d < dMin then dMin, best = d, h end
+				end
+			end
+		end
+	end
+	return best
+end
+
+RunService.RenderStepped:Connect(function()
+	local cam, h = workspace.CurrentCamera, aimOn and getHead()
+	if cam and h then cam.CFrame = CFrame.lookAt(cam.CFrame.Position, h.Position) end
+end)
